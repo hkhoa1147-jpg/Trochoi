@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Bài tập 23a - Phản xạ click chuột</title>
+  <link rel="stylesheet" href="bt23a.css">
+</head>
+<body>
+  <h2>Trò chơi kiểm tra tốc độ phản xạ click chuột (23a)</h2>
+
+  <div class="controls">
+    <label>Thời gian (giây):
+      <select id="time-select">
+        <option value="15">15s</option>
+        <option value="30" selected>30s</option>
+        <option value="45">45s</option>
+        <option value="60">60s</option>
+      </select>
+    </label>
+    <button id="btn-start">Bắt đầu</button>
+    <button id="btn-bg">Đổi màu nền</button>
+    <button id="btn-player">Người chơi</button>
+  </div>
+
+  <p id="player-info"></p>
+
+  <div class="status">
+    Điểm: <span id="score">0</span> |
+    Thời gian còn lại: <span id="time-left">30</span>s
+  </div>
+
+  <div id="game-board">
+    <div id="target"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <script src="bt23a.js"></script>
+</body>
+</html>

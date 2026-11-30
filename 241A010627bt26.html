@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Nâng cấp 2 - Phản xạ Click Chuột (241A010627)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 20px;
+    }
+    .controls, .status {
+      margin: 10px 0;
+      font-size: 16px;
+    }
+    input, select, button {
+      padding: 6px 10px;
+      margin: 3px;
+      cursor: pointer;
+    }
+    #player-info {
+      font-weight: bold;
+      color: #0066cc;
+      min-height: 20px;
+    }
+    #game-board {
+      width: 500px;
+      height: 350px;
+      margin: 10px auto;
+      border: 2px solid #333;
+      border-radius: 10px;
+      background-color: #eef5f9;
+      position: relative;
+      overflow: hidden;
+    }
+    #target {
+      width: 40px;
+      height: 40px;
+      background-color: #e74c3c;
+      border-radius: 50%;
+      position: absolute;
+      display: none;
+      cursor: pointer;
+    }
+    #result {
+      font-size: 20px;
+      font-weight: bold;
+      color: #c0392b;
+      margin: 10px 0;
+    }
+    table {
+      width: 360px;
+      margin: 15px auto;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #999;
+      padding: 6px;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+  </style>
+</head>
+<body>
+  <h2>Trò chơi kiểm tra tốc độ phản xạ click chuột (Nâng cấp 2)</h2>
+
+  <div class="controls">
+    <input type="text" id="player-name" value="Huỳnh Đăng Khoa" placeholder="Tên người chơi">
+    <label>Thời gian:
+      <select id="time-select">
+        <option value="20">20s</option>
+        <option value="30" selected>30s</option>
+        <option value="45">45s</option>
+        <option value="60">60s</option>
+      </select>
+    </label>
+    <button id="btn-start">Bắt đầu</button>
+    <button id="btn-bg">Đổi màu nền</button>
+    <button id="btn-player">Người chơi</button>
+  </div>
+
+  <div id="player-info"></div>
+
+  <div class="status">
+    <strong>Level: <span id="level">1</span></strong> |
+    Điểm Level: <span id="level-score">0</span>/<span id="level-max">6</span> |
+    <strong>Tổng điểm: <span id="total-score">0</span></strong> |
+    Thời gian: <span id="time-left">30</span>s
+  </div>
+
+  <div id="game-board">
+    <div id="target"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <h3>Bảng xếp hạng Top 5 người chơi tốt nhất</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Hạng</th>
+        <th>Người chơi</th>
+        <th>Level đạt</th>
+        <th>Tổng điểm</th>
+      </tr>
+    </thead>
+    <tbody id="leaderboard"></tbody>
+  </table>
+
+  <script>
+    const board = document.getElementById("game-board");
+    const target = document.getElementById("target");
+    const levelEl = document.getElementById("level");
+    const levelScoreEl = document.getElementById("level-score");
+    const levelMaxEl = document.getElementById("level-max");
+    const totalScoreEl = document.getElementById("total-score");
+    const timeLeftEl = document.getElementById("time-left");
+    const resultEl = document.getElementById("result");
+    const leaderboardEl = document.getElementById("leaderboard");
+
+    const levels = {
+      1: { speed: 1200, maxScore: 6 },
+      2: { speed: 800, maxScore: 9 },
+      3: { speed: 500, maxScore: 12 }
+    };
+
+    let currentLevel = 1;
+    let levelScore = 0;
+    let totalScore = 0;
+    let timeLeft = 30;
+    let isPlaying = false;
+    let countdownTimer = null;
+    let moveTimer = null;
+
+    function renderLeaderboard() {
+      const top5 = JSON.parse(localStorage.getItem("top5_reaction_241A010627") || "[]");
+      leaderboardEl.innerHTML = top5.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.name}</td>
+          <td>Level ${item.level}</td>
+          <td>${item.score}</td>
+        </tr>
+      `).join("");
+    }
+
+    function saveTop5(name, level, score) {
+      const top5 = JSON.parse(localStorage.getItem("top5_reaction_241A010627") || "[]");
+      top5.push({ name: name || "241A010627", level, score });
+      top5.sort((a, b) => b.score - a.score);
+      localStorage.setItem("top5_reaction_241A010627", JSON.stringify(top5.slice(0, 5)));
+      renderLeaderboard();
+    }
+
+    function moveTarget() {
+      if (!isPlaying) return;
+      const maxX = board.clientWidth - target.offsetWidth;
+      const maxY = board.clientHeight - target.offsetHeight;
+      target.style.left = Math.floor(Math.random() * maxX) + "px";
+      target.style.top = Math.floor(Math.random() * maxY) + "px";
+    }
+
+    function startMoveInterval() {
+      clearInterval(moveTimer);
+      moveTimer = setInterval(moveTarget, levels[currentLevel].speed);
+    }
+
+    function updateStatusUI() {
+      levelEl.textContent = currentLevel;
+      levelScoreEl.textContent = levelScore;
+      levelMaxEl.textContent = levels[currentLevel].maxScore;
+      totalScoreEl.textContent = totalScore;
+    }
+
+    function endGame() {
+      isPlaying = false;
+      clearInterval(countdownTimer);
+      clearInterval(moveTimer);
+      target.style.display = "none";
+      target.style.pointerEvents = "none";
+      resultEl.textContent = `Hết giờ! Bạn đạt Level ${currentLevel} với tổng điểm: ${totalScore}`;
+      const playerName = document.getElementById("player-name").value.trim();
+      saveTop5(playerName, currentLevel, totalScore);
+    }
+
+    document.getElementById("btn-start").addEventListener("click", () => {
+      clearInterval(countdownTimer);
+      clearInterval(moveTimer);
+
+      currentLevel = 1;
+      levelScore = 0;
+      totalScore = 0;
+      timeLeft = parseInt(document.getElementById("time-select").value);
+      isPlaying = true;
+
+      timeLeftEl.textContent = timeLeft;
+      resultEl.textContent = "";
+      target.style.display = "block";
+      target.style.pointerEvents = "auto";
+
+      updateStatusUI();
+      moveTarget();
+      startMoveInterval();
+
+      countdownTimer = setInterval(() => {
+        timeLeft--;
+        timeLeftEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    });
+
+    target.addEventListener("click", () => {
+      if (!isPlaying) return;
+      levelScore++;
+      totalScore++;
+
+      if (currentLevel < 3 && levelScore > (2 / 3) * levels[currentLevel].maxScore) {
+        currentLevel++;
+        levelScore = 0;
+        startMoveInterval();
+      }
+
+      updateStatusUI();
+      moveTarget();
+    });
+
+    document.getElementById("btn-bg").addEventListener("click", () => {
+      const randomColor = "#" + Math.floor(Math.random() * 16777215).toString(16).padStart(6, "0");
+      board.style.backgroundColor = randomColor;
+    });
+
+    document.getElementById("btn-player").addEventListener("click", () => {
+      document.getElementById("player-info").textContent = "Mã sinh viên: 241A010627";
+    });
+
+    renderLeaderboard();
+  </script>
+</body>
+</html>
